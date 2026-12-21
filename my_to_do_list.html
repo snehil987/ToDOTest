@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My To-Do List</title>
+    <!-- Google Fonts for clean, modern typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ==========================================================================
+           1. CSS Variables & Base Reset
+           ========================================================================== */
+        :root {
+            --bg-page: #f3f4f6;
+            --bg-card: #ffffff;
+            --text-primary: #111827;
+            --text-secondary: #4b5563;
+            --text-muted: #9ca3af;
+            --accent-color: #3b82f6;
+            --accent-hover: #2563eb;
+            --border-color: #e5e7eb;
+            --focus-ring: rgba(59, 130, 246, 0.25);
+            --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
+        }
+
+        /* Dark mode adaptation if user prefers dark system theme */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-page: #111827;
+                --bg-card: #1f2937;
+                --text-primary: #f9fafb;
+                --text-secondary: #d1d5db;
+                --text-muted: #6b7280;
+                --accent-color: #60a5fa;
+                --accent-hover: #3b82f6;
+                --border-color: #374151;
+                --focus-ring: rgba(96, 165, 250, 0.3);
+                --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ==========================================================================
+           2. Centered Card Container & Header
+           ========================================================================== */
+        .todo-card {
+            background-color: var(--bg-card);
+            width: 100%;
+            max-width: 480px;
+            border-radius: 16px;
+            box-shadow: var(--card-shadow);
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .todo-header {
+            margin-bottom: 1.5rem;
+        }
+
+        .todo-header h1 {
+            font-size: 1.625rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            color: var(--text-primary);
+        }
+
+        .todo-header p {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        /* ==========================================================================
+           3. Input Form (Flexbox Layout)
+           ========================================================================== */
+        .todo-form {
+            display: flex;
+            gap: 0.625rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .todo-input {
+            flex: 1;
+            min-width: 0; /* Prevents flex item overflow on very small screens */
+            padding: 0.75rem 1rem;
+            font-family: inherit;
+            font-size: 0.9375rem;
+            color: var(--text-primary);
+            background-color: transparent;
+            border: 1.5px solid var(--border-color);
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .todo-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .todo-input:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px var(--focus-ring);
+        }
+
+        .todo-add-btn {
+            padding: 0.75rem 1.25rem;
+            font-family: inherit;
+            font-size: 0.9375rem;
+            font-weight: 600;
+            color: #ffffff;
+            background-color: var(--accent-color);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+            white-space: nowrap;
+        }
+
+        .todo-add-btn:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .todo-add-btn:active {
+            transform: scale(0.97);
+        }
+
+        .todo-add-btn:focus-visible {
+            outline: 2px solid var(--accent-color);
+            outline-offset: 2px;
+        }
+
+        /* ==========================================================================
+           4. Task List & Custom Checkboxes (Pure CSS State)
+           ========================================================================== */
+        .todo-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            border-radius: 10px;
+            transition: background-color 0.15s ease;
+        }
+
+        .todo-item:hover {
+            background-color: rgba(156, 163, 175, 0.08);
+        }
+
+        /* Visually hide native checkbox while preserving keyboard accessibility */
+        .todo-checkbox {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        /* Label acts as the full clickable row and holds the custom checkbox */
+        .todo-label {
+            display: flex;
+            align-items: center;
+            gap: 0.875rem;
+            width: 100%;
+            padding: 0.75rem 0.625rem;
+            font-size: 0.975rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            transition: color 0.25s ease;
+        }
+
+        /* Custom checkbox box */
+        .todo-label::before {
+            content: "";
+            flex-shrink: 0;
+            width: 22px;
+            height: 22px;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            background-color: transparent;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        /* Custom checkmark icon */
+        .todo-label::after {
+            content: "";
+            position: absolute;
+            left: 17px; /* Centered inside the 22px box + 10px label padding */
+            top: 50%;
+            width: 5px;
+            height: 10px;
+            border: solid #ffffff;
+            border-width: 0 2.5px 2.5px 0;
+            transform: translateY(-60%) rotate(45deg) scale(0);
+            opacity: 0;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.15s ease;
+        }
+
+        /* Hover & Keyboard Focus states for the custom checkbox */
+        .todo-label:hover::before {
+            border-color: var(--accent-color);
+        }
+
+        .todo-checkbox:focus-visible + .todo-label::before {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px var(--focus-ring);
+        }
+
+        /* Checked State: Pure CSS sibling selector */
+        .todo-checkbox:checked + .todo-label {
+            color: var(--text-muted);
+            text-decoration: line-through;
+        }
+
+        .todo-checkbox:checked + .todo-label::before {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+        }
+
+        .todo-checkbox:checked + .todo-label::after {
+            opacity: 1;
+            transform: translateY(-60%) rotate(45deg) scale(1);
+        }
+
+        /* ==========================================================================
+           5. Responsive Adjustments for Mobile
+           ========================================================================== */
+        @media (max-width: 480px) {
+            body {
+                padding: 1rem;
+                align-items: flex-start;
+                padding-top: 2.5rem;
+            }
+
+            .todo-card {
+                padding: 1.5rem;
+            }
+
+            .todo-header h1 {
+                font-size: 1.375rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <main class="todo-card">
+        <!-- Header Section -->
+        <header class="todo-header">
+            <h1>My To-Do List</h1>
+            <p>Keep track of your daily tasks</p>
+        </header>
+
+        <!-- Input & Add Button (Flexbox) -->
+        <form class="todo-form" action="#" method="get">
+            <input 
+                type="text" 
+                class="todo-input" 
+                placeholder="Add a new task..." 
+                aria-label="New task description"
+            >
+            <button type="submit" class="todo-add-btn">Add</button>
+        </form>
+
+        <!-- Unordered List of Sample Tasks -->
+        <ul class="todo-list">
+            <!-- Pre-checked task example -->
+            <li class="todo-item">
+                <input type="checkbox" id="task-1" class="todo-checkbox" checked>
+                <label for="task-1" class="todo-label">Morning workout &amp; stretch</label>
+            </li>
+
+            <li class="todo-item">
+                <input type="checkbox" id="task-2" class="todo-checkbox">
+                <label for="task-2" class="todo-label">Buy groceries for dinner</label>
+            </li>
+
+            <li class="todo-item">
+                <input type="checkbox" id="task-3" class="todo-checkbox">
+                <label for="task-3" class="todo-label">Reply to important emails</label>
+            </li>
+
+            <li class="todo-item">
+                <input type="checkbox" id="task-4" class="todo-checkbox">
+                <label for="task-4" class="todo-label">Water the indoor plants</label>
+            </li>
+
+            <li class="todo-item">
+                <input type="checkbox" id="task-5" class="todo-checkbox">
+                <label for="task-5" class="todo-label">Read 20 pages before bed</label>
+            </li>
+        </ul>
+    </main>
+
+</body>
+</html>
